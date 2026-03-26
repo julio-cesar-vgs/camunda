@@ -1,0 +1,8 @@
+# Ignora pastas que não precisam ir para o Docker
+.git
+.gradle
+.idea
+build
+out
+*.md
+*.log

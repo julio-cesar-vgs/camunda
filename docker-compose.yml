@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: camunda-mysql
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: camunda_db
+    volumes:
+      - mysql_data:/var/lib/mysql
+    command: --transaction-isolation=READ-COMMITTED
+    # Healthcheck garante que a aplicação só suba quando o banco estiver 100% pronto
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
+      interval: 3s        # Checa a cada 3s (padrão é 30s)
+      timeout: 5s
+      retries: 10
+      start_period: 10s   # Aguarda 10s antes de começar os checks
+
+  camunda-app:
+    build: .
+    container_name: camunda-app
+    ports:
+      - "8080:8080"
+    environment:
+      # Sobrescreve as propriedades do application.yaml para acessar o container "mysql"
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/camunda_db?useTimezone=true&serverTimezone=UTC
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  mysql_data:
